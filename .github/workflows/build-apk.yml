@@ -7,7 +7,7 @@ on:
       - .github/workflows/build-apk.yml
       - CateringScreenAssistant-v2.10.337-Source.zip
 permissions:
-  contents: read
+  contents: write
 jobs:
   android-release:
     runs-on: ubuntu-24.04
@@ -51,6 +51,23 @@ jobs:
       - name: Build signed release
         shell: bash
         run: gradle --no-daemon --stacktrace --project-dir "$CSA_PROJECT_DIR" :app:assembleRelease
+      - name: Publish signed APK to apk-builds branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apk=$(ls "$CSA_PROJECT_DIR"/app/build/outputs/apk/release/*.apk | head -1)
+          out="$RUNNER_TEMP/apk-out"
+          git clone --depth 1 --branch apk-builds "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$out" 2>/dev/null \
+            || { mkdir -p "$out"; git -C "$out" init -q -b apk-builds; git -C "$out" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"; }
+          cp "$apk" "$out/CateringScreenAssistant-latest-signed.apk"
+          cd "$out"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -qm "Signed APK from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})" || true
+          git push origin apk-builds
       - uses: actions/upload-artifact@v4
         with:
           name: CateringScreenAssistant-v2.10.337-Signed-APK
