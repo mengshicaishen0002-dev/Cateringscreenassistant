@@ -1,11 +1,11 @@
-name: Build signed CSA APK v2.10.307 candidate
+name: Build signed CSA APK v2.10.337
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - .github/workflows/build-apk.yml
-      - CateringScreenAssistant-v2.10.307-Source.zip
+      - CateringScreenAssistant-v2.10.337-Source.zip
 permissions:
   contents: read
 jobs:
@@ -26,13 +26,13 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'HASH'
-          b7d44203dfefc1fa170769f08744635ffdc7273fedcca3da6bf91860794dfa09  CateringScreenAssistant-v2.10.307-Source.zip
+          88a99c9db78a0df6a47aacf07e1d673bf75c3494495c1244d2a4364463318443  CateringScreenAssistant-v2.10.337-Source.zip
           HASH
-          unzip -tq CateringScreenAssistant-v2.10.307-Source.zip
-          unzip -q CateringScreenAssistant-v2.10.307-Source.zip -d "$RUNNER_TEMP/csa-source"
-          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.307"
-          grep -Fq 'versionCode 333' "$project/app/build.gradle"
-          grep -Fq 'versionName "2.10.307"' "$project/app/build.gradle"
+          unzip -tq CateringScreenAssistant-v2.10.337-Source.zip
+          unzip -q CateringScreenAssistant-v2.10.337-Source.zip -d "$RUNNER_TEMP/csa-source"
+          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.337"
+          grep -Fq 'versionCode 363' "$project/app/build.gradle"
+          grep -Fq 'versionName "2.10.337"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
@@ -53,7 +53,7 @@ jobs:
         run: gradle --no-daemon --stacktrace --project-dir "$CSA_PROJECT_DIR" :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: CateringScreenAssistant-v2.10.307-Signed-APK
+          name: CateringScreenAssistant-v2.10.337-Signed-APK
           path: ${{ env.CSA_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
