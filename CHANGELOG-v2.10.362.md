@@ -1,0 +1,2 @@
+# v2.10.362 (diagnostics only, no behaviour change)
+- acceptStageTiming now appends "BURST events=N,firstEventLag=Xms,rootPrefetches=A,queryPrefetches=B": how many structural events/generations the render burst had, how late the first event reached the service (uptime now - event time), and how many root/4-query Binder prefetches our own reads issued during it. Purpose: find out whether our reads load DeliverThat's UI thread during its render and whether event delivery adds to the ~100ms before Accept is readable.
