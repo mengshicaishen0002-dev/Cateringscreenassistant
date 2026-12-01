@@ -1,3 +1,0 @@
-# v2.10.363
-- Native ACTION_CLICK on the first Accept no longer depends on a verified witness node. When the first-tap path has none (layout-drift / rebound cases: NATIVE_CLICK=NOT_USED in the 8:57 field log), the click helper thread searches the live tree for "Accept" in parallel with the gesture and clicks only a node whose rectangle overlaps the gesture's tap rectangle (clickable ancestor, up to 4 levels). Trace: NATIVE_CLICK=OK:SEARCH_*|NONE:NO_NODE_AFTER_SEARCH.
-- Not done: reading amount/miles from the screenshot (see reply: visual lead over the Accessibility anchor averages <10ms and a pixel/OCR read costs about the same).

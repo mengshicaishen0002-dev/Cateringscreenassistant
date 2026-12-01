@@ -1,0 +1,4 @@
+# v2.10.364
+- Diagnostics only, no behaviour change. v362 field logs showed 2ms (best) to 22ms (worst) inside the first-tap function between "rule ready" and the actual dispatchGesture call, with no stage accounting for it (DISPATCH_CLAIM_PHASE covers only 1-4ms of it).
+- New `PRE_DISPATCH` line in the first-Accept action detail, sub-millisecond: cardGuard, ownerAndGeneration, baseline, copyWitness (tapSnapshotFastDetailed) then gestureBuild, successCheck, finalGate, loadingCheck, bindPressure, noteStartedAndNative, total (dispatchVerifiedSnapshotGesture). Passed via a ThreadLocal so no signatures change.
+- Field-log finding behind this build: the slow v362 sample (anchor->dispatch 35ms) was the one where the root read was not read-ahead (ROOT_READ=CACHED, rootBinderMs=27, a/e/pay/mi 10-11ms): DeliverThat's UI thread was busy answering Accessibility Binder calls. Fast samples had READ_AHEAD and 5-9ms queries.
