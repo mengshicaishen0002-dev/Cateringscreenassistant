@@ -1,0 +1,3 @@
+# v2.10.360
+- First Accept now also fires the native ACTION_CLICK (on the clickable Accept control, resolved from the verified witness node, up to 4 ancestors) on a dedicated max-priority thread, in parallel with the existing gesture. Only the first Accept (bindForPressure, centre variant), only after the same final live gate that guards the gesture. Result is logged as NATIVE_CLICK=OK/FAILED:SELF|PARENTn,queue=..,call=.. in the first-action card. Gesture path unchanged.
+- Wi-Fi: while monitoring, hold WIFI_MODE_FULL_LOW_LATENCY (API 29+) and FULL_HIGH_PERF locks (best effort; OEM may ignore) and release them with the wake locks.
