@@ -1,0 +1,5 @@
+# v2.10.365
+- Field log 12:38 (v364): Accept at 12:38:12 on a Pasadena offer ended ACCEPT_UNKNOWN although the phone jumped to Jobs with Begin Delivery on screen. The page probe saw the offers page (nodes=20, Accept NOT_EXPORTED), was starved by INDEX_BUDGET/INDEX_BUSY for reads 11-21, then read a 49-node page whose outcome was OWNED_ROW_INCOMPLETE and never saw "Begin Delivery"; no Jobs-badge increase either.
+- Jobs-badge baseline: `recentJobsBadgeCount()` only remembers 5s and the badge text is normally published only when it changes, so at idle the baseline was -1 and "badge increased" could never confirm a claim. New `jobsBaselineNow()` falls back to the last observed badge value (any age). Used at the three places a transaction takes its baseline.
+- ClaimSuccessSignals whitespace normalisation now also collapses U+00A0/U+2007/U+202F so "Begin Delivery" is recognised.
+- Diagnostics only: after an ACCEPT_UNKNOWN a low-priority thread logs `PAGE_DUMP` (visible texts, clickable marked `*`, top coordinate) at +0ms, +2.5s and +8s so the next log shows exactly what the Jobs/Begin Delivery screen exports. Does not run on the claim path.
