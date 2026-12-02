@@ -31,7 +31,7 @@ jobs:
           unzip -tq CateringScreenAssistant-v2.10.388-Source.zip
           unzip -q CateringScreenAssistant-v2.10.388-Source.zip -d "$RUNNER_TEMP/csa-source"
           project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.388"
-          grep -Fq 'versionCode 413' "$project/app/build.gradle"
+          grep -Fq 'versionCode 414' "$project/app/build.gradle"
           grep -Fq 'versionName "2.10.388"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
