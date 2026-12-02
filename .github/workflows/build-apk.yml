@@ -1,11 +1,11 @@
-name: Build signed CSA APK v2.10.384
+name: Build signed CSA APK v2.10.385
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - .github/workflows/build-apk.yml
-      - CateringScreenAssistant-v2.10.384-Source.zip
+      - CateringScreenAssistant-v2.10.385-Source.zip
 permissions:
   contents: write
 jobs:
@@ -26,13 +26,13 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'HASH'
-          a8b332734c1306bd6675dbc5e46500dd2a7b2b350728091594792539050b6a29  CateringScreenAssistant-v2.10.384-Source.zip
+          676cbc42a21a0db112ce6389e73c8fc6cf6a2f2c7eaf56921bbad105b05f083e  CateringScreenAssistant-v2.10.385-Source.zip
           HASH
-          unzip -tq CateringScreenAssistant-v2.10.384-Source.zip
-          unzip -q CateringScreenAssistant-v2.10.384-Source.zip -d "$RUNNER_TEMP/csa-source"
-          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.384"
-          grep -Fq 'versionCode 410' "$project/app/build.gradle"
-          grep -Fq 'versionName "2.10.384"' "$project/app/build.gradle"
+          unzip -tq CateringScreenAssistant-v2.10.385-Source.zip
+          unzip -q CateringScreenAssistant-v2.10.385-Source.zip -d "$RUNNER_TEMP/csa-source"
+          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.385"
+          grep -Fq 'versionCode 411' "$project/app/build.gradle"
+          grep -Fq 'versionName "2.10.385"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
@@ -70,7 +70,7 @@ jobs:
           git push origin apk-builds
       - uses: actions/upload-artifact@v4
         with:
-          name: CateringScreenAssistant-v2.10.384-Signed-APK
+          name: CateringScreenAssistant-v2.10.385-Signed-APK
           path: ${{ env.CSA_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
