@@ -1,0 +1,18 @@
+# v2.10.408 (434) — 407 follow-up
+
+Base: exact supplied v2.10.407 ZIP. The field evidence available is v404–406, not v407. This is a conservative maintenance/measurement build, not a verified fix for the 33ms overlapping scan or a proven latency improvement.
+
+## Completed
+- Restore v406's short synchronized burstTrace implementation verbatim. v407's tryLock could drop E/S/F/OK events and alter the trace format. Preserve consecutive-event dedupe <3ms, 48 appended records, reset on event gap >400ms, existing 1500ms expiry and exact original output. No Binder or I/O under this trace lock. Changed the v407 diagnostic contention test (which intentionally expected drops) into 8 compatibility cases; other visual source invariants retained.
+- Add cumulative per-pool metrics to all 14 BoundedReadBatch instances. Existing SCAN_HEALTH line appends READ_POOLS(busy/delayed1ms/jobs/avg_us/max_us). busy = batches returning BUSY, delayed1ms = batches with >=1 actual worker start delayed >=1ms, jobs = actual worker starts (including a worker that observes abandonment), avg_us and max_us = submit-to-worker-start latency. Metrics are approximate concurrent snapshots, cumulative for service lifetime, not reset each line. Delayed start includes OS scheduling and is not proof of executor queue congestion. No new workers, queries, waits, periodic jobs or stack traces. Existing per-read queue timing retained. Two new lifecycle assertions.
+- Precompile and reuse six identical regular expressions in CardText (plus reuse the existing whitespace pattern). String normalization, merchant/identity/reject comparison expressions and matching options unchanged. This removes repeated compilation/allocation, but does not prove the measured 7.1ms snapshot cost has been removed.
+- Preserve 407's visual miss reuse, pixel and ROI object reuse, targeted prefetch cancellation and original acceptance/rejection rules, gesture and proof logic. Version 434; original signing configuration retained.
+
+## Deferred / not changed
+- No unified reader-pool scheduling, query wait reordering, scan preemption change, additional dispatches or click changes. Need 407/408 device evidence. 406's 33ms overlap proves a previous scan delayed another, not which substage caused it.
+- No further INDEX_ROOT_LOCK split. getRootInActiveWindow and findAccessibilityNodeInfosByText in the examined prefetch path are performed outside that lock by workers. Publication still does local node copying/recycling, pending batch submission/close and handler scheduling inside the lock; no confirmed blocking Binder call inside those publication blocks. No change to OcrMonitorService object lock; updateOfferStatus body contains formatting/deduplication/enqueue, not direct Binder; other lifecycle/transaction code shares monitor, requiring separate evidence before restructuring.
+- No padded ROI single-copy experiment or CPU frequency/priority changes. Preserve 407 implementation. No heavy diagnostic/replay features.
+- Cannot identify server-side cause of unavailable offer from client logs. 406 had spinner but server unavailable; 404 outcome unknown. No claim that this build increases offer win rate.
+
+## Field acceptance
+Compare identical read paths across versions/settings using p50/p90 and p90/p50, sample sizes, read-pool BUSY/start-wait deltas and MHz sample age. Keep CPU warm settings fixed for first comparison. Compare scan overlap separately from worker start delay. Do not mix first-shot and terminal observation reads. No Android SDK/handset validation in this environment; use GitHub Actions for full build and original signature validation.
