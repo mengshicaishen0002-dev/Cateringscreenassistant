@@ -26,12 +26,12 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'HASH'
-          995237825e136a86175f80d7bca4fb206bb99746c83a040a25ac12a3b7ed0a27  CateringScreenAssistant-v2.10.501-Source.zip
+          480c8d051d40d77d8a4225f496ac4f12dd5d989d98782160ad7dd86fcc483681  CateringScreenAssistant-v2.10.501-Source.zip
           HASH
           unzip -tq CateringScreenAssistant-v2.10.501-Source.zip
           unzip -q CateringScreenAssistant-v2.10.501-Source.zip -d "$RUNNER_TEMP/csa-source"
           project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.501"
-          grep -Fq 'versionCode 527' "$project/app/build.gradle"
+          grep -Fq 'versionCode 528' "$project/app/build.gradle"
           grep -Fq 'versionName "2.10.501"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
