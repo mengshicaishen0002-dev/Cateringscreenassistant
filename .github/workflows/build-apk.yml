@@ -1,15 +1,20 @@
-name: Build signed CSA APK v2.10.513
+name: Build signed CSA APK v2.10.515
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - .github/workflows/build-apk.yml
-      - CateringScreenAssistant-v2.10.513-Source.zip
+      - CateringScreenAssistant-v2.10.515-Source.zip
+# All future CSA publish workflows must use this same group.
+concurrency:
+  group: csa-apk-publish-${{ github.repository }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
   android-release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -25,14 +30,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sha256sum --check <<'HASH'
-          38e20f53dccc252527a7a8acc7058003dd5ea22bdad73fb33da81b2132983443  CateringScreenAssistant-v2.10.513-Source.zip
-          HASH
-          unzip -tq CateringScreenAssistant-v2.10.513-Source.zip
-          unzip -q CateringScreenAssistant-v2.10.513-Source.zip -d "$RUNNER_TEMP/csa-source"
-          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.513"
-          grep -Fq 'versionCode 539' "$project/app/build.gradle"
-          grep -Fq 'versionName "2.10.513"' "$project/app/build.gradle"
+          unzip -tq CateringScreenAssistant-v2.10.515-Source.zip
+          unzip -q CateringScreenAssistant-v2.10.515-Source.zip -d "$RUNNER_TEMP/csa-source"
+          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.515"
+          (cd "$project" && sha256sum --check SHA256SUMS)
+          grep -Fq 'versionCode 541' "$project/app/build.gradle"
+          grep -Fq 'versionName "2.10.515"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
@@ -51,26 +54,64 @@ jobs:
       - name: Build signed release
         shell: bash
         run: gradle --no-daemon --stacktrace --project-dir "$CSA_PROJECT_DIR" :app:assembleRelease
-      - name: Publish signed APK to apk-builds branch
+      - name: Verify APK package, version and pinned upgrade signature
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          CSA_EXPECTED_SIGNER_SHA256: ${{ vars.CSA_EXPECTED_SIGNER_SHA256 }}
         run: |
           set -euo pipefail
-          apk=$(ls "$CSA_PROJECT_DIR"/app/build/outputs/apk/release/*.apk | head -1)
-          out="$RUNNER_TEMP/apk-out"
-          git clone --depth 1 --branch apk-builds "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$out" 2>/dev/null \
-            || { mkdir -p "$out"; git -C "$out" init -q -b apk-builds; git -C "$out" remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"; }
-          cp "$apk" "$out/CateringScreenAssistant-latest-signed.apk"
-          cd "$out"
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add -A
-          git commit -qm "Signed APK from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})" || true
-          git push origin apk-builds
+          shopt -s nullglob
+          apks=("$CSA_PROJECT_DIR"/app/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          release_code=$(python3 "$CSA_PROJECT_DIR/tools/verify_release_apk.py" "${apks[0]}" \
+            --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+            --fingerprint "$CSA_EXPECTED_SIGNER_SHA256" --code 541 --name 2.10.515)
+          [[ "$release_code" =~ ^[1-9][0-9]*$ ]]
+          echo "CSA_RELEASE_CODE=$release_code" >> "$GITHUB_ENV"
+          echo "CSA_RELEASE_APK=${apks[0]}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: CateringScreenAssistant-v2.10.513-Signed-APK
+          name: CateringScreenAssistant-v2.10.515-Signed-APK
           path: ${{ env.CSA_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish signed APK to apk-builds branch (no downgrade)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CSA_EXPECTED_SIGNER_SHA256: ${{ vars.CSA_EXPECTED_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          [[ "$CSA_RELEASE_CODE" =~ ^[1-9][0-9]*$ ]]
+          out="$RUNNER_TEMP/apk-out"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # Only a confirmed missing branch permits initial creation. Network/auth failures abort.
+          if git ls-remote --exit-code --heads "$remote" refs/heads/apk-builds >/dev/null; then
+            git clone --depth 1 --branch apk-builds "$remote" "$out"
+          else
+            rc=$?
+            test "$rc" -eq 2
+            mkdir -p "$out"
+            git -C "$out" init -q -b apk-builds
+            git -C "$out" remote add origin "$remote"
+          fi
+          latest="$out/CateringScreenAssistant-latest-signed.apk"
+          if test -e "$latest"; then
+            old_code=$(python3 "$CSA_PROJECT_DIR/tools/verify_release_apk.py" "$latest" \
+              --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+              --fingerprint "$CSA_EXPECTED_SIGNER_SHA256")
+            [[ "$old_code" =~ ^[1-9][0-9]*$ ]]
+            if (( old_code >= CSA_RELEASE_CODE )); then
+              echo "Refusing to replace latest versionCode $old_code with $CSA_RELEASE_CODE; artifact retained only." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          cp "$CSA_RELEASE_APK" "$latest"
+          cd "$out"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -- CateringScreenAssistant-latest-signed.apk
+          git commit -qm "Signed APK v2.10.515 from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          # No force: concurrent external writers cause push failure, not a silent overwrite.
+          git push origin HEAD:refs/heads/apk-builds
+          echo "Published verified versionCode $CSA_RELEASE_CODE to apk-builds." >> "$GITHUB_STEP_SUMMARY"
