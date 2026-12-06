@@ -1,0 +1,54 @@
+name: Build CSA 515-P read-only profiling APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profiling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Unpack and check source
+        shell: bash
+        run: |
+          set -euo pipefail
+          unzip -tq CateringScreenAssistant-v2.10.515-P-Source.zip
+          unzip -q CateringScreenAssistant-v2.10.515-P-Source.zip -d "$RUNNER_TEMP/csa-profile"
+          project="$RUNNER_TEMP/csa-profile/CateringScreenAssistant-v2.10.515-P"
+          (cd "$project" && sha256sum --check SHA256SUMS)
+          python3 "$project/tools/check_515p_isolation.py"
+          echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
+      - name: Build isolated release-like test APK
+        shell: bash
+        run: gradle --no-daemon --stacktrace --project-dir "$CSA_PROJECT_DIR" :app:assembleRelease
+      - name: Verify test APK only
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=("$CSA_PROJECT_DIR"/app/build/outputs/apk/release/*.apk)
+          test "${#apks[@]}" -eq 1
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --print-certs "${apks[0]}"
+          "$bt/aapt" dump badging "${apks[0]}" > "$RUNNER_TEMP/profile-badging.txt"
+          grep -F "package: name='com.local.cateringscreenassistant.profile' versionCode='541' versionName='2.10.515-P'" "$RUNNER_TEMP/profile-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/profile-badging.txt"; then exit 1; fi
+          "$bt/aapt" dump xmltree "${apks[0]}" AndroidManifest.xml > "$RUNNER_TEMP/profile-manifest.txt"
+          grep -F 'E: profileable' "$RUNNER_TEMP/profile-manifest.txt"
+          grep -E 'android:shell.*0xffffffff' "$RUNNER_TEMP/profile-manifest.txt"
+          mkdir -p "$RUNNER_TEMP/profile-artifact"
+          cp "${apks[0]}" "$RUNNER_TEMP/profile-artifact/CSA-515-P-ReadOnly.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CSA-515-P-ReadOnly-APK
+          path: ${{ runner.temp }}/profile-artifact/CSA-515-P-ReadOnly.apk
+          if-no-files-found: error
+          retention-days: 7
