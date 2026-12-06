@@ -57,7 +57,7 @@ jobs:
       - name: Verify APK package, version and pinned upgrade signature
         shell: bash
         env:
-          CSA_EXPECTED_SIGNER_SHA256: ${{ vars.CSA_EXPECTED_SIGNER_SHA256 }}
+          CSA_EXPECTED_SIGNER_SHA256: 5d3861768fdb5afe0033936af949d82ea1edc9bd4576d5b17f22685eb14f5bcd
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -79,7 +79,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          CSA_EXPECTED_SIGNER_SHA256: ${{ vars.CSA_EXPECTED_SIGNER_SHA256 }}
+          CSA_EXPECTED_SIGNER_SHA256: 5d3861768fdb5afe0033936af949d82ea1edc9bd4576d5b17f22685eb14f5bcd
         run: |
           set -euo pipefail
           [[ "$CSA_RELEASE_CODE" =~ ^[1-9][0-9]*$ ]]
