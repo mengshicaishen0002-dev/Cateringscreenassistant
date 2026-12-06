@@ -26,7 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check <<'HASH'
-          4bffb417c194da4ae93b9661a1ee073a99fec16ccaf92ebe2eb2879627cde16d  CateringScreenAssistant-v2.10.513-Source.zip
+          38e20f53dccc252527a7a8acc7058003dd5ea22bdad73fb33da81b2132983443  CateringScreenAssistant-v2.10.513-Source.zip
           HASH
           unzip -tq CateringScreenAssistant-v2.10.513-Source.zip
           unzip -q CateringScreenAssistant-v2.10.513-Source.zip -d "$RUNNER_TEMP/csa-source"
