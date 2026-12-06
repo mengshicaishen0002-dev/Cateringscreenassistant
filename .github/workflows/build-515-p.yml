@@ -2,7 +2,7 @@ name: Build CSA 515-P read-only profiling APK
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   profiling:
     runs-on: ubuntu-24.04
@@ -52,3 +52,18 @@ jobs:
           path: ${{ runner.temp }}/profile-artifact/CSA-515-P-ReadOnly.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Push test APK to separate profile-builds branch (never apk-builds)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/profile-out"
+          mkdir -p "$out" && cd "$out"
+          git init -q -b profile-builds
+          cp "$RUNNER_TEMP/profile-artifact/CSA-515-P-ReadOnly.apk" .
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add CSA-515-P-ReadOnly.apk
+          git commit -qm "515-P read-only profiling APK from run ${GITHUB_RUN_NUMBER}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/profile-builds
