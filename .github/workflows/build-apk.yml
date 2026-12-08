@@ -1,11 +1,11 @@
-name: Build signed CSA APK v2.10.552
+name: Build signed CSA APK v2.10.553
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - .github/workflows/build-apk.yml
-      - CateringScreenAssistant-v2.10.552-Source.zip
+      - CateringScreenAssistant-v2.10.553-Source.zip
 # All future CSA publish workflows must use this same group.
 concurrency:
   group: csa-apk-publish-${{ github.repository }}
@@ -30,15 +30,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unzip -tq CateringScreenAssistant-v2.10.552-Source.zip
-          python3 -m zipfile -e CateringScreenAssistant-v2.10.552-Source.zip "$RUNNER_TEMP/csa-source"
-          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.552"
+          unzip -tq CateringScreenAssistant-v2.10.553-Source.zip
+          python3 -m zipfile -e CateringScreenAssistant-v2.10.553-Source.zip "$RUNNER_TEMP/csa-source"
+          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.553"
           (cd "$project" && sha256sum --check SHA256SUMS)
-          grep -Fq 'versionCode 578' "$project/app/build.gradle"
-          grep -Fq 'versionName "2.10.552"' "$project/app/build.gradle"
+          grep -Fq 'versionCode 579' "$project/app/build.gradle"
+          grep -Fq 'versionName "2.10.553"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+      - name: Verify pinned signing configuration before build
+        shell: bash
+        run: python3 "$CSA_PROJECT_DIR/tools/check_v553_signing.py"
       - name: Restore existing upgrade signing key
         shell: bash
         env:
@@ -48,6 +51,9 @@ jobs:
           test -n "$CSA_KEYSTORE_BASE64"
           printf '%s' "$CSA_KEYSTORE_BASE64" | base64 --decode > "$CSA_PROJECT_DIR/csa-upgrade.keystore"
           chmod 600 "$CSA_PROJECT_DIR/csa-upgrade.keystore"
+      - name: Verify restored signing certificate before build
+        shell: bash
+        run: python3 "$CSA_PROJECT_DIR/tools/check_v553_signing.py" --keystore "$CSA_PROJECT_DIR/csa-upgrade.keystore"
       - name: Run regression suite
         shell: bash
         run: bash "$CSA_PROJECT_DIR/run-regression-tests.sh"
@@ -65,13 +71,13 @@ jobs:
           test "${#apks[@]}" -eq 1
           release_code=$(python3 "$CSA_PROJECT_DIR/tools/verify_release_apk.py" "${apks[0]}" \
             --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
-            --fingerprint "$CSA_EXPECTED_SIGNER_SHA256" --code 578 --name 2.10.552)
+            --fingerprint "$CSA_EXPECTED_SIGNER_SHA256" --code 579 --name 2.10.553)
           [[ "$release_code" =~ ^[1-9][0-9]*$ ]]
           echo "CSA_RELEASE_CODE=$release_code" >> "$GITHUB_ENV"
           echo "CSA_RELEASE_APK=${apks[0]}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: CateringScreenAssistant-v2.10.552-Signed-APK
+          name: CateringScreenAssistant-v2.10.553-Signed-APK
           path: ${{ env.CSA_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -111,7 +117,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -- CateringScreenAssistant-latest-signed.apk
-          git commit -qm "Signed APK v2.10.552 from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          git commit -qm "Signed APK v2.10.553 from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
           # No force: concurrent external writers cause push failure, not a silent overwrite.
           git push origin HEAD:refs/heads/apk-builds
           echo "Published verified versionCode $CSA_RELEASE_CODE to apk-builds." >> "$GITHUB_STEP_SUMMARY"
