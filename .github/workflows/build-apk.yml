@@ -1,11 +1,11 @@
-name: Build signed CSA APK v2.10.596
+name: Build signed CSA APK v2.10.597
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - .github/workflows/build-apk.yml
-      - CateringScreenAssistant-v2.10.596-Source.zip
+      - CateringScreenAssistant-v2.10.597-Source.zip
 # All future CSA publish workflows must use this same group.
 concurrency:
   group: csa-apk-publish-${{ github.repository }}
@@ -30,12 +30,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          unzip -tq CateringScreenAssistant-v2.10.596-Source.zip
-          python3 -m zipfile -e CateringScreenAssistant-v2.10.596-Source.zip "$RUNNER_TEMP/csa-source"
-          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.596"
+          unzip -tq CateringScreenAssistant-v2.10.597-Source.zip
+          python3 -m zipfile -e CateringScreenAssistant-v2.10.597-Source.zip "$RUNNER_TEMP/csa-source"
+          project="$RUNNER_TEMP/csa-source/CateringScreenAssistant-v2.10.597"
           (cd "$project" && sha256sum --check SHA256SUMS)
-          grep -Fq 'versionCode 622' "$project/app/build.gradle"
-          grep -Fq 'versionName "2.10.596"' "$project/app/build.gradle"
+          grep -Fq 'versionCode 623' "$project/app/build.gradle"
+          grep -Fq 'versionName "2.10.597"' "$project/app/build.gradle"
           echo "CSA_PROJECT_DIR=$project" >> "$GITHUB_ENV"
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
@@ -71,13 +71,13 @@ jobs:
           test "${#apks[@]}" -eq 1
           release_code=$(python3 "$CSA_PROJECT_DIR/tools/verify_release_apk.py" "${apks[0]}" \
             --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
-            --fingerprint "$CSA_EXPECTED_SIGNER_SHA256" --code 622 --name 2.10.596)
+            --fingerprint "$CSA_EXPECTED_SIGNER_SHA256" --code 623 --name 2.10.597)
           [[ "$release_code" =~ ^[1-9][0-9]*$ ]]
           echo "CSA_RELEASE_CODE=$release_code" >> "$GITHUB_ENV"
           echo "CSA_RELEASE_APK=${apks[0]}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: CateringScreenAssistant-v2.10.596-Signed-APK
+          name: CateringScreenAssistant-v2.10.597-Signed-APK
           path: ${{ env.CSA_PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -117,7 +117,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -- CateringScreenAssistant-latest-signed.apk
-          git commit -qm "Signed APK v2.10.596 from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          git commit -qm "Signed APK v2.10.597 from run ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
           # No force: concurrent external writers cause push failure, not a silent overwrite.
           git push origin HEAD:refs/heads/apk-builds
           echo "Published verified versionCode $CSA_RELEASE_CODE to apk-builds." >> "$GITHUB_STEP_SUMMARY"
