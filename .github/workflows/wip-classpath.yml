@@ -1,0 +1,36 @@
+name: wip compile classpath
+on:
+  push:
+    branches: [wip-635]
+permissions:
+  contents: write
+jobs:
+  cp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m zipfile -e CateringScreenAssistant-v2.10.634-Source.zip "$RUNNER_TEMP/s"
+          p="$RUNNER_TEMP/s/CateringScreenAssistant-v2.10.634"
+          cat >> "$p/app/build.gradle" <<'G'
+          tasks.register('copyCp', Copy) {
+            from configurations.releaseCompileClasspath.incoming.artifactView { attributes { attribute(Attribute.of('artifactType', String), 'android-classes-jar') } }.files
+            into "$rootDir/cp"
+            duplicatesStrategy = DuplicatesStrategy.INCLUDE
+            eachFile { it.path = it.file.parentFile.parentFile.name.take(40) + '-' + it.file.parentFile.name.take(20) + '-' + it.name }
+          }
+          G
+          gradle --no-daemon -q --project-dir "$p" :app:copyCp :app:processReleaseResources
+          out="$RUNNER_TEMP/o"; mkdir -p "$out"; cp "$p"/cp/*.jar "$out/"
+          find "$p/app/build/intermediates" -name R.jar -exec cp {} "$out/R.jar" \;
+          cp "$ANDROID_HOME/platforms/android-35/android.jar" "$out/android.jar"
+          cd "$out"; ls -l; git init -q -b wip-635-classpath; git config user.name ci; git config user.email ci@github.com
+          git add -A; git commit -qm "temporary compile classpath"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/wip-635-classpath
